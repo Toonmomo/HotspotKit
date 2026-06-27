@@ -21,6 +21,21 @@ public class WiFiAdapterService : IWiFiAdapterService, IEnableLogger
             .IsInRole(WindowsBuiltInRole.Administrator);
         GetAdapters();
         _adapterIndex = GetAdapterIndex();
+        HealAutoConfig();
+    }
+
+    // Recover from a previous unclean shutdown (crash, force-kill, power loss)
+    // that may have left an adapter with autoconfig disabled. Re-enabling is
+    // idempotent (enabled=yes is the default), so this is safe to run on every
+    // launch. Requires admin, just like disabling it does.
+    private void HealAutoConfig()
+    {
+        if (!IsAdministrator || _adapters is null) return;
+        foreach (var adapter in _adapters)
+        {
+            _netShService.EnableAutoConfig(adapter.Name);
+        }
+        this.Log().Debug("Auto config restored on startup");
     }
     private IEnumerable<IAdapter> GetAdapters()
     {
